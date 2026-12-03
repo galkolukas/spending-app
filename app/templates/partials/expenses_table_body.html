@@ -1,0 +1,24 @@
+{% for expense in expenses %}
+<tr>
+    <td>{{ expense.expense_date.strftime('%Y-%m-%d') }}</td>
+    <td>
+        <span class="category-badge" style="background-color: {{ expense.category_color }};">
+            {{ expense.category_name }}
+        </span>
+    </td>
+    <td>{{ expense.description }}</td>
+    <td class="amount">€{{ "%.2f"|format(expense.amount) }}</td>
+    <td class="actions">
+        <a href="/expenses/{{ expense.id }}/edit" class="btn btn-sm btn-secondary">Edit</a>
+        <button hx-delete="/api/expenses/{{ expense.id }}"
+                hx-confirm="Delete this expense?"
+                hx-target="closest tr"
+                hx-swap="outerHTML"
+                class="btn btn-sm btn-danger">Delete</button>
+    </td>
+</tr>
+{% else %}
+<tr>
+    <td colspan="5" class="empty-state">No expenses found. <a href="/expenses/new">Add one</a>!</td>
+</tr>
+{% endfor %}

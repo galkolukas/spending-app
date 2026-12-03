@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ app_name }}{% endblock %}</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <!-- HTMX for dynamic interactions without full page reloads -->
+    <script src="https://unpkg.com/htmx.org@1.9.12" integrity="sha384-ujb1lZYygJmzgSwoxRggbCHcjc0rB2XoQrxeTUQyRjrOnlCoYta87iKBWq3EsdM2" crossorigin="anonymous"></script>
+    <!-- Chart.js for dashboard charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" integrity="sha384-..." crossorigin="anonymous"></script>
+</head>
+<body>
+    <header class="header">
+        <div class="container header-content">
+            <h1 class="logo">
+                <a href="/" style="text-decoration: none; color: inherit;">{{ app_name }}</a>
+            </h1>
+            <nav class="nav">
+                <a href="/" class="nav-link {% if request.url.path == '/' %}active{% endif %}">Dashboard</a>
+                <a href="/expenses" class="nav-link {% if request.url.path.startswith('/expenses') %}active{% endif %}">Expenses</a>
+                <a href="/categories" class="nav-link {% if request.url.path.startswith('/categories') %}active{% endif %}">Categories</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="main container">
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2025 {{ app_name }}. Built with FastAPI + PostgreSQL.</p>
+        </div>
+    </footer>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+    {% block scripts %}
+    {% endblock %}
+
+    <!-- Global HTMX Event Handlers -->
+    <script>
+        // Toast notification system
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.setAttribute('role', 'alert');
+            toast.setAttribute('aria-live', 'assertive');
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            // Auto-remove after 4 seconds
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+
+            // Click to dismiss
+            toast.addEventListener('click', () => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                setTimeout(() => toast.remove(), 300);
+            });
+        }
+
+        // Listen for successful form submissions and show toast + redirect
+        document.body.addEventListener('htmx:afterRequest', function(event) {
+            const target = event.detail.target;
+            const xhr = event.detail.xhr;
+
+            // Handle category form submissions
+            if (target && target.matches('form.category-form')) {
+                handleFormSubmit(target, xhr, event.detail.successful, {
+                    nameField: 'name',
+                    redirectUrl: '/categories',
+                    entityName: 'Category',
+                    isEditSelector: 'input[name="_method"]',
+                });
+            }
+
+            // Handle expense form submissions
+            if (target && target.matches('form.expense-form')) {
+                // Check if this is the dashboard quick-add form
+                const isDashboardQuickAdd = target.hasAttribute('data-dashboard-quick-add');
+
+                handleFormSubmit(target, xhr, event.detail.successful, {
+                    nameField: 'description',
+                    redirectUrl: isDashboardQuickAdd ? null : '/expenses',
+                    entityName: 'Expense',
+                    isEditSelector: 'input[name="_method"]',
+                    isDashboardQuickAdd: isDashboardQuickAdd,
+                });
+            }
+        });
+
+        // Generic form handler for toast + redirect/reload
+        function handleFormSubmit(form, xhr, successful, config) {
+            if (successful) {
+                const formData = new FormData(form);
+                const itemName = formData.get(config.nameField) || config.entityName;
+                const isEdit = form.querySelector(config.isEditSelector);
+
+                if (isEdit) {
+                    showToast(`${config.entityName} "${itemName}" was updated!`, 'success');
+                } else {
+                    showToast(`${config.entityName} "${itemName}" was added!`, 'success');
+                }
+
+                // Handle dashboard quick-add: reload page to show new expense in recent expenses table
+                if (config.isDashboardQuickAdd) {
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 800);
+                } else if (config.redirectUrl) {
+                    // Redirect after a short delay
+                    setTimeout(() => {
+                        window.location.href = config.redirectUrl;
+                    }, 800);
+                }
+            } else {
+                // Show error from response
+                try {
+                    const response = JSON.parse(xhr.responseText);
+                    if (response.detail) {
+                        showToast(response.detail, 'danger');
+                    }
+                } catch (e) {
+                    showToast('An error occurred', 'danger');
+                }
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<!-- Dashboard Stats Partial -->
+<div class="stats-grid">
+    <div class="stat-card total">
+        <div class="stat-label">Total This Month</div>
+        <div class="stat-value">€{{ "%.2f"|format(summary.total_amount) }}</div>
+        <div class="stat-subtitle">{{ summary.expense_count }} expenses</div>
+    </div>
+    {% for cat in summary.by_category %}
+    <div class="stat-card category" style="border-left-color: {{ cat.category_color }};">
+        <div class="stat-label">{{ cat.category_name }}</div>
+        <div class="stat-value">€{{ "%.2f"|format(cat.total_amount) }}</div>
+        <div class="stat-subtitle">{{ cat.expense_count }} expenses ({{ "%.1f"|format(cat.percentage) }}%)</div>
+    </div>
+    {% else %}
+    <div class="stat-card empty">
+        <div class="stat-label">No data</div>
+        <div class="stat-value">€0.00</div>
+        <div class="stat-subtitle">Add expenses to see breakdown</div>
+    </div>
+    {% endfor %}
+</div>
