@@ -40,6 +40,14 @@ class Settings(BaseSettings):
             return [origin.strip() for origin in v.split(",") if origin.strip()]
         return v
 
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def ensure_asyncpg_dialect(cls, v: str) -> str:
+        """Convert standard postgresql:// to postgresql+asyncpg:// for async SQLAlchemy."""
+        if isinstance(v, str) and v.startswith("postgresql://") and not v.startswith("postgresql+asyncpg://"):
+            return v.replace("postgresql://", "postgresql+asyncpg://", 1)
+        return v
+
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"
