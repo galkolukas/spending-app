@@ -18,5 +18,18 @@ services:
       timeout: 5s
       retries: 5
 
+  web:
+    build: .
+    container_name: spending-web
+    depends_on:
+      - postgres
+    environment:
+      DATABASE_URL: postgresql+asyncpg://spending_user:spending_pass@postgres:5432/spending_db
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+    volumes:
+      - ./app:/app
+
 volumes:
   postgres_data:

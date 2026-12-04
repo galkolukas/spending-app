@@ -19,7 +19,6 @@ from app.schemas.category import (
     CategoryResponse,
     CategoryWithExpenses,
 )
-
 router = APIRouter(prefix="/api/categories", tags=["categories"])
 
 HEX_COLOR_PATTERN = re.compile(r"^#[0-9A-Fa-f]{6}$")

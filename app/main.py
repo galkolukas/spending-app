@@ -7,6 +7,7 @@ and sets up lifespan events for database initialization.
 from contextlib import asynccontextmanager
 from datetime import date
 from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -14,6 +15,8 @@ from fastapi.templating import Jinja2Templates
 from app.api import categories, expenses
 from app.config import get_settings
 from app.database import init_db, close_db, get_db
+from app.logging import RequestIdMiddleware, setup_logging
+from app.middleware import setup_rate_limiting
 from app.crud.category import get_categories_with_stats, get_category, get_categories
 from app.crud.expense import get_expenses, get_expense, get_monthly_total, get_category_breakdown, get_daily_spending
 
@@ -21,7 +24,9 @@ from app.crud.expense import get_expenses, get_expense, get_monthly_total, get_c
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan events - startup and shutdown."""
-    # Startup
+    # Startup - configure logging first
+    setup_logging()
+
     settings = get_settings()
     if settings.debug:
         print(f"Starting {settings.app_name}...")
@@ -50,6 +55,22 @@ def create_app() -> FastAPI:
         debug=settings.debug,
         lifespan=lifespan,
     )
+
+    # Add CORS middleware (outermost - executes first)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    # Setup rate limiting
+    setup_rate_limiting(app)
+
+    # Add Request ID middleware (innermost of middleware - executes last before route, but first after route)
+    # This captures the full request/response cycle including CORS and rate limiting
+    app.add_middleware(RequestIdMiddleware)
 
     # Include API routers
     app.include_router(categories.router)

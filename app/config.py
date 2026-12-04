@@ -4,6 +4,7 @@ Configuration management using Pydantic Settings.
 This module handles all application configuration through environment variables.
 Pydantic Settings automatically loads from .env file and validates types.
 """
+from typing import List
 from pydantic_settings import BaseSettings
 from functools import lru_cache
 
@@ -16,7 +17,10 @@ class Settings(BaseSettings):
 
     # App
     app_name: str = "Expense Tracker"
-    debug: bool = True
+    debug: bool = False
+    secret_key: str  # Required, no default - must be set via env var
+    cors_origins: List[str] = ["http://localhost:8000"]
+    logging_level: str = "INFO"
 
     class Config:
         env_file = ".env"

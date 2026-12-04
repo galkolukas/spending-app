@@ -25,7 +25,6 @@ from app.schemas.expense import (
     ExpenseSummary,
     CategorySummary,
 )
-
 router = APIRouter(prefix="/api/expenses", tags=["expenses"])
 
 
