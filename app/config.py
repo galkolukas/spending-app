@@ -4,8 +4,9 @@ Configuration management using Pydantic Settings.
 This module handles all application configuration through environment variables.
 Pydantic Settings automatically loads from .env file and validates types.
 """
-from typing import List
+from typing import List, Union
 from pydantic_settings import BaseSettings
+from pydantic import field_validator
 from functools import lru_cache
 
 
@@ -19,8 +20,25 @@ class Settings(BaseSettings):
     app_name: str = "Expense Tracker"
     debug: bool = False
     secret_key: str  # Required, no default - must be set via env var
-    cors_origins: List[str] = ["http://localhost:8000"]
+    cors_origins: Union[List[str], str] = ["http://localhost:8000"]
     logging_level: str = "INFO"
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def parse_cors_origins(cls, v: Union[str, List[str]]) -> List[str]:
+        """Parse CORS origins from JSON array or comma-separated string."""
+        if isinstance(v, str):
+            # Try JSON first
+            import json
+            try:
+                parsed = json.loads(v)
+                if isinstance(parsed, list):
+                    return parsed
+            except json.JSONDecodeError:
+                pass
+            # Fall back to comma-separated
+            return [origin.strip() for origin in v.split(",") if origin.strip()]
+        return v
 
     class Config:
         env_file = ".env"
